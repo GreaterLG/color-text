@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>多行彩字工坊 | 每行独立调色 + 颜色代码</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f0f4fa 0%, #e2e8f2 100%);
+            font-family: 'Segoe UI', 'Roboto', 'Noto Sans', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+            padding: 1.5rem;
+            min-height: 100vh;
+        }
+
+        /* 主容器 */
+        .app-container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        /* 头部卡片 */
+        .hero-card {
+            background: #0f172ad9;
+            backdrop-filter: blur(8px);
+            border-radius: 2rem;
+            padding: 1.5rem 2rem;
+            margin-bottom: 2rem;
+            color: white;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .hero-card h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .hero-card h1 span {
+            background: #36bef5;
+            padding: 0.2rem 0.8rem;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: normal;
+            font-family: monospace;
+        }
+
+        .hero-card p {
+            margin-top: 0.5rem;
+            opacity: 0.85;
+        }
+
+        /* 左右两栏布局 */
+        .two-columns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.8rem;
+        }
+
+        /* 左侧：文本输入 + 行控制面板 */
+        .left-panel {
+            flex: 1.2;
+            min-width: 280px;
+            background: rgba(255,255,255,0.75);
+            backdrop-filter: blur(4px);
+            border-radius: 1.8rem;
+            padding: 1.5rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            border: 1px solid rgba(255,255,255,0.8);
+        }
+
+        /* 右侧：实时彩字预览 */
+        .right-preview {
+            flex: 1.8;
+            min-width: 320px;
+            background: #ffffff;
+            border-radius: 1.8rem;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #eef2f8;
+        }
+
+        .section-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-left: 4px solid #36bef5;
+            padding-left: 12px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 1rem;
+            font-family: 'Segoe UI', monospace;
+            font-size: 0.95rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 1.2rem;
+            background: white;
+            resize: vertical;
+            transition: 0.2s;
+            line-height: 1.5;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #36bef5;
+            box-shadow: 0 0 0 3px rgba(54,190,245,0.2);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin: 1rem 0 1.5rem 0;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            border: none;
+            background: #eef2ff;
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            font-weight: 500;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background: #36bef5;
+            color: white;
+            box-shadow: 0 2px 5px rgba(54,190,245,0.3);
+        }
+
+        .btn-primary:hover {
+            background: #1d9fd1;
+            transform: translateY(-1px);
+        }
+
+        .btn-outline {
+            background: white;
+            border: 1px solid #cbd5e1;
+        }
+
+        .btn-outline:hover {
+            background: #f1f5f9;
+            transform: translateY(-1px);
+        }
+
+        /* 行颜色控制列表 */
+        .lines-control {
+            max-height: 500px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .line-item {
+            background: #fefefe;
+            border-radius: 1.2rem;
+            padding: 0.8rem 1rem;
+            margin-bottom: 0.8rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid #eef2f8;
+            transition: 0.1s;
+        }
+
+        .line-number {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #36bef5;
+            background: #e6f7ff;
+            display: inline-block;
+            padding: 0.1rem 0.5rem;
+            border-radius: 20px;
+            margin-bottom: 0.5rem;
+        }
+
+        .line-text-preview {
+            font-size: 0.9rem;
+            word-break: break-word;
+            margin-bottom: 0.7rem;
+            background: #f8fafc;
+            padding: 0.3rem 0.6rem;
+            border-radius: 12px;
+            color: #1e293b;
+            font-family: monospace;
+        }
+
+        .color-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: space-between;
+        }
+
+        .color-picker-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f1f5f9;
+            padding: 0.3rem 0.8rem;
+            border-radius: 60px;
+        }
+
+        .color-picker-wrapper label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        input[type="color"] {
+            width: 38px;
+            height: 38px;
+            border: 2px solid white;
+            border-radius: 12px;
+            cursor: pointer;
+            background: white;
+            padding: 2px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .hex-code-badge {
+            font-family: monospace;
+            background: #eef2ff;
+            padding: 0.2rem 0.6rem;
+            border-radius: 24px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            color: #0f172a;
+        }
+
+        .copy-line-btn {
+            background: transparent;
+            border: none;
+            font-size: 0.7rem;
+            cursor: pointer;
+            color: #5b6e8c;
+            transition: 0.1s;
+            padding: 4px 8px;
+            border-radius: 20px;
+        }
+
+        .copy-line-btn:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        /* 右侧预览区 */
+        .preview-header {
+            background: #f8fafc;
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #e2e8f0;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .preview-box {
+            padding: 2rem 1.8rem;
+            background: #ffffff;
+            flex-grow: 1;
+            min-height: 400px;
+        }
+
+        .colored-lines {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .preview-line {
+            font-size: 1.3rem;
+            line-height: 1.5;
+            font-weight: 500;
+            word-break: break-word;
+            white-space: pre-wrap;
+            transition: color 0.1s;
+            padding: 0.2rem 0;
+            border-left: 3px solid transparent;
+            transition: all 0.05s linear;
+        }
+
+        .empty-placeholder {
+            color: #94a3b8;
+            text-align: center;
+            padding: 2rem;
+            font-style: italic;
+        }
+
+        .global-actions {
+            margin-top: 1.5rem;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        footer {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #4b5563;
+            background: rgba(255,255,255,0.5);
+            padding: 1rem;
+            border-radius: 2rem;
+        }
+
+        @media (max-width: 800px) {
+            .preview-line {
+                font-size: 1rem;
+            }
+            .left-panel, .right-preview {
+                flex: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="hero-card">
+        <h1>
+            🌈 多行彩字工坊
+            <span>每一行·独立色彩</span>
+        </h1>
+        <p>输入多行文字 → 点击「更新行列表」 → 为每一行单独选择颜色 → 实时预览彩色效果 + 获取每行颜色代码</p>
+    </div>
+
+    <div class="two-columns">
+        <!-- 左侧控制区 -->
+        <div class="left-panel">
+            <div class="section-title">
+                ✏️ 文本编辑
+            </div>
+            <textarea id="linesInput" rows="6" placeholder="输入多行文字，每行将独立控制颜色&#10;例如：&#10;霜天漫洗冰绡，琅玕影里攒星坠&#10;寒英抱玉，纤云扶月，一襟秋味&#10;鹤骨噙香，蛩声织夜，光流幽砌&#10;正空青垂露，苍烟凝柱，都幻作、玲珑瑞"></textarea>
+            
+            <div class="btn-group">
+                <button id="updateLinesBtn" class="btn btn-primary">🔄 更新行列表 & 重置颜色</button>
+                <button id="resetDefaultTextBtn" class="btn btn-outline">📜 恢复示例诗词</button>
+            </div>
+
+            <div class="section-title" style="margin-top: 0.5rem;">
+                🎨 每行颜色控制 (点击色块调色)
+            </div>
+            <div id="linesColorPanel" class="lines-control">
+                <!-- 动态生成每行的控制项 -->
+                <div style="text-align: center; padding: 2rem; color: #6c7a91;">点击「更新行列表」加载文字行</div>
+            </div>
+            <div class="global-actions">
+                <button id="copyAllColorsBtn" class="btn btn-outline">📋 复制全部颜色代码(列表)</button>
+                <button id="copyAsHtmlBtn" class="btn btn-outline">🔖 复制HTML彩字代码</button>
+            </div>
+        </div>
+
+        <!-- 右侧预览区 -->
+        <div class="right-preview">
+            <div class="preview-header">
+                <span>✨ 实时彩色预览 (每行独立)</span>
+                <span style="font-size: 0.7rem; background:#e9edf2; padding:2px 10px; border-radius:20px;">所见即所得</span>
+            </div>
+            <div class="preview-box" id="previewContainer">
+                <div class="empty-placeholder">暂无文字，请在上方输入内容并点击「更新行列表」</div>
+            </div>
+        </div>
+    </div>
+    <footer>
+        💡 使用说明：1. 在文本框中编辑多行文字 → 2. 点击「更新行列表」生成每行颜色控制条 → 3. 点击每个色块或手动修改颜色代码 → 右侧预览同步变色<br>
+        📌 点击「复制全部颜色代码」可得到每行颜色HEX列表；「复制HTML彩字代码」可导出带行内样式的HTML片段。
+    </footer>
+</div>
+
+<script>
+    (function() {
+        // DOM 元素
+        const textarea = document.getElementById('linesInput');
+        const updateBtn = document.getElementById('updateLinesBtn');
+        const resetDefaultBtn = document.getElementById('resetDefaultTextBtn');
+        const panelDiv = document.getElementById('linesColorPanel');
+        const previewContainer = document.getElementById('previewContainer');
+        const copyAllColorsBtn = document.getElementById('copyAllColorsBtn');
+        const copyAsHtmlBtn = document.getElementById('copyAsHtmlBtn');
+
+        // 存储当前行数据: 每一行的文本内容 + 颜色值(hex带#)
+        let linesData = [];   // 结构 [{ text: "xxx", color: "#36bef5" }]
+
+        // 默认示例文字 (优美诗词)
+        const DEFAULT_TEXT = `霜天漫洗冰绡，琅玕影里攒星坠
+寒英抱玉，纤云扶月，一襟秋味
+鹤骨噙香，蛩声织夜，光流幽砌
+正空青垂露，苍烟凝柱，都幻作、玲珑瑞`;
+
+        // 初始化示例文字
+        textarea.value = DEFAULT_TEXT;
+
+        // 从textarea获取行数组 (过滤掉空行? 保留所有行, 但空行也展示, 方便编辑)
+        function getLinesFromTextarea() {
+            let raw = textarea.value;
+            // 按换行分割，保留空字符串行（用户可能想留空行占位）
+            let lines = raw.split(/\r?\n/);
+            return lines;
+        }
+
+        // 根据当前文本域内容重建 linesData，并重置颜色为默认#36bef5
+        function rebuildLinesData() {
+            const lines = getLinesFromTextarea();
+            linesData = lines.map(line => ({
+                text: line,
+                color: "#36bef5"   // 默认清新蓝色
+            }));
+            renderColorPanel();
+            renderPreview();
+        }
+
+        // 更新某一行颜色 (索引, 新颜色hex带#)
+        function updateLineColor(index, newColorHex) {
+            if (index >= 0 && index < linesData.length) {
+                linesData[index].color = newColorHex;
+                renderColorPanel();     // 刷新控制面板中的颜色显示
+                renderPreview();        // 刷新预览区
+            }
+        }
+
+        // 渲染左侧每行控制面板 (带颜色选择器)
+        function renderColorPanel() {
+            if (!linesData.length) {
+                panelDiv.innerHTML = `<div style="text-align: center; padding: 2rem; color: #6c7a91;">✨ 暂无文字行，请在文本框输入内容后点击「更新行列表」</div>`;
+                return;
+            }
+
+            let html = '';
+            linesData.forEach((line, idx) => {
+                const lineText = line.text === '' ? '(空行)' : line.text;
+                const displayText = line.text.length > 38 ? line.text.slice(0, 35) + '...' : line.text;
+                const colorValue = line.color;
+                // 去掉#的hex显示
+                const hexWithoutHash = colorValue.slice(1);
+                html += `
+                    <div class="line-item" data-line-index="${idx}">
+                        <div class="line-number">第 ${idx+1} 行</div>
+                        <div class="line-text-preview" title="${escapeHtml(line.text)}">${escapeHtml(displayText) || '⟨空行⟩'}</div>
+                        <div class="color-row">
+                            <div class="color-picker-wrapper">
+                                <label>🎨 调色</label>
+                                <input type="color" class="line-color-picker" data-idx="${idx}" value="${colorValue}">
+                                <span class="hex-code-badge" id="hexLabel-${idx}">${colorValue.toUpperCase()}</span>
+                            </div>
+                            <button class="copy-line-btn" data-copy-hex="${colorValue}" data-lineidx="${idx}">📋 复制本行代码</button>
+                        </div>
+                    </div>
+                `;
+            });
+            panelDiv.innerHTML = html;
+
+            // 绑定每行的颜色选择器事件
+            document.querySelectorAll('.line-color-picker').forEach(picker => {
+                picker.addEventListener('input', (e) => {
+                    const idx = parseInt(picker.getAttribute('data-idx'));
+                    const newColor = picker.value;  // 格式 "#RRGGBB"
+                    if (!isNaN(idx)) {
+                        linesData[idx].color = newColor;
+                        // 更新旁边的十六进制标签
+                        const hexSpan = document.getElementById(`hexLabel-${idx}`);
+                        if (hexSpan) hexSpan.innerText = newColor.toUpperCase();
+                        renderPreview();  // 预览刷新
+                    }
+                });
+                // 确保change也同步
+                picker.addEventListener('change', (e) => {
+                    const idx = parseInt(picker.getAttribute('data-idx'));
+                    if (!isNaN(idx)) renderPreview();
+                });
+            });
+
+            // 绑定每行“复制本行代码”按钮
+            document.querySelectorAll('.copy-line-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const hexColor = btn.getAttribute('data-copy-hex');
+                    if (hexColor) {
+                        try {
+                            await navigator.clipboard.writeText(hexColor);
+                            const originalText = btn.innerText;
+                            btn.innerText = '✅ 已复制';
+                            setTimeout(() => { btn.innerText = originalText; }, 1000);
+                        } catch (err) {
+                            alert('复制失败，手动复制：' + hexColor);
+                        }
+                    }
+                });
+            });
+        }
+
+        // 辅助: 简单防XSS
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+                return c;
+            });
+        }
+
+        // 渲染右侧预览区 (每行独立颜色)
+        function renderPreview() {
+            if (!linesData.length) {
+                previewContainer.innerHTML = `<div class="empty-placeholder">✨ 点击「更新行列表」生成彩色预览 ✨</div>`;
+                return;
+            }
+
+            let previewHtml = `<div class="colored-lines">`;
+            linesData.forEach((line, idx) => {
+                const lineText = line.text === '' ? ' ' : line.text;
+                const escapedText = escapeHtml(lineText).replace(/\n/g, '<br>'); // 防止内部换行破坏布局
+                const color = line.color;
+                // 空行用占位符显示浅灰虚线，但保留行结构
+                if (line.text === '') {
+                    previewHtml += `<div class="preview-line" style="color: #cbd5e1; border-left-color: #e2e8f0; font-style: italic;">⟨空行⟩</div>`;
+                } else {
+                    previewHtml += `<div class="preview-line" style="color: ${color};">${escapedText}</div>`;
+                }
+            });
+            previewHtml += `</div>`;
+            previewContainer.innerHTML = previewHtml;
+        }
+
+        // 复制全部颜色代码 (每行颜色代码列表)
+        async function copyAllColorCodes() {
+            if (!linesData.length) {
+                alert('没有文字行，请先更新行列表');
+                return;
+            }
+            const colorList = linesData.map((line, i) => `第${i+1}行: ${line.color}`).join('\n');
+            try {
+                await navigator.clipboard.writeText(colorList);
+                alert('✅ 已复制全部颜色代码到剪贴板\n' + colorList);
+            } catch (err) {
+                alert('复制失败，可手动选取');
+            }
+        }
+
+        // 复制带HTML内联样式的彩色文字代码 (每行独立span)
+        async function copyAsHtmlCode() {
+            if (!linesData.length) {
+                alert('无文字数据');
+                return;
+            }
+            let htmlBuilder = `<div style="font-family: inherit; line-height: 1.5;">\n`;
+            linesData.forEach(line => {
+                if (line.text === '') {
+                    htmlBuilder += `  <div style="color: #cbd5e1; font-style: italic;">⟨空行⟩</div>\n`;
+                } else {
+                    const escaped = escapeHtml(line.text);
+                    htmlBuilder += `  <div style="color: ${line.color};">${escaped}</div>\n`;
+                }
+            });
+            htmlBuilder += `</div>`;
+            try {
+                await navigator.clipboard.writeText(htmlBuilder);
+                alert('✅ 已复制HTML彩字代码，可粘贴到支持HTML的地方使用');
+            } catch (err) {
+                alert('复制失败');
+            }
+        }
+
+        // 更新全部 (重置颜色)
+        function fullUpdate() {
+            rebuildLinesData();
+        }
+
+        // 重置为默认诗词文本，并重建
+        function resetToDefault() {
+            textarea.value = DEFAULT_TEXT;
+            fullUpdate();
+        }
+
+        // 绑定按钮事件
+        updateBtn.addEventListener('click', () => {
+            fullUpdate();
+        });
+
+        resetDefaultBtn.addEventListener('click', () => {
+            resetToDefault();
+        });
+
+        copyAllColorsBtn.addEventListener('click', copyAllColorCodes);
+        copyAsHtmlBtn.addEventListener('click', copyAsHtmlCode);
+
+        // 额外：如果用户想保持文本域变化后提示更新（非自动刷新，防止丢失颜色），加一个辅助提示但不需要额外自动刷新
+        // 初次加载时自动根据默认文本构建
+        rebuildLinesData();
+
+        // 自适应调整textarea变化提醒（可选，不加自动刷新以免覆盖调色，用户需手动点“更新行列表”）
+        // 增加一个友好提示: 当textarea内容改变时，提醒用户点击更新按钮
+        textarea.addEventListener('input', () => {
+            // 仅做非侵入提醒，不自动重置颜色，避免用户调色被覆盖。在界面右上角做个气泡提醒（轻提醒）
+            const tipExist = document.querySelector('.update-tip');
+            if (!tipExist && linesData.length > 0) {
+                const tip = document.createElement('div');
+                tip.className = 'update-tip';
+                tip.innerText = '⚠️ 文本已修改，点击「更新行列表」重新生成行颜色控制';
+                tip.style.cssText = 'background:#fff3bf; color:#856404; font-size:0.7rem; padding:4px 10px; border-radius:20px; margin-top:8px; text-align:center;';
+                const btnGroup = document.querySelector('.btn-group');
+                if (btnGroup && !document.querySelector('.update-tip')) {
+                    btnGroup.after(tip);
+                    setTimeout(() => tip.remove(), 3000);
+                }
+            } else if (tipExist) {
+                // 刷新显示
+            }
+        });
+    })();
+</script>
+</body>
+</html>
